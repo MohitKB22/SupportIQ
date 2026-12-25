@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { createContext, useCallback, useContext, useEffect, useMemo, type ReactNode } from 'react'
-import { api, setSignedOutHandler } from '@/lib/api'
+import { api, patient, setSignedOutHandler } from '@/lib/api'
 import { setZone } from '@/lib/format'
 import type { Me } from '@/lib/types'
 
@@ -13,7 +13,7 @@ export const homeOf = (me: Me) => (me.membership?.role === 'requester' ? '/porta
 
 export function SessionProvider({ children }: { children: ReactNode }) {
   const qc = useQueryClient()
-  const q = useQuery({ queryKey: ['me'], queryFn: () => api.get<Me>('/auth/me').catch((e) => { if (e.status === 401) return null; throw e }), staleTime: 60_000, retry: 1 })
+  const q = useQuery({ queryKey: ['me'], queryFn: () => api.get<Me>('/auth/me').catch((e) => { if (e.status === 401) return null; throw e }), staleTime: 60_000, ...patient })
   const me = q.data ?? null
   setZone(me?.organization?.timezone)
   useEffect(() => setSignedOutHandler(() => qc.setQueryData(['me'], null)), [qc])

@@ -7,9 +7,9 @@ import App from './App'
 import { SessionProvider } from './context/session'
 import { ThemeProvider, useTheme } from './context/theme'
 import './index.css'
-import { ApiError } from './lib/api'
+import { patient } from './lib/api'
 
-const client = new QueryClient({ defaultOptions: { queries: { staleTime: 15_000, retry: (n, e) => n < 2 && (!(e instanceof ApiError) || e.status >= 500 || e.status === 0) } } })
+const client = new QueryClient({ defaultOptions: { queries: { staleTime: 15_000, ...patient } } })
 const Toasts = () => <Toaster theme={useTheme().dark ? 'dark' : 'light'} position="bottom-right" closeButton toastOptions={{ style: { fontFamily: 'inherit' } }} />
 
 createRoot(document.getElementById('root')!).render(<StrictMode><ThemeProvider><QueryClientProvider client={client}><BrowserRouter><SessionProvider><App /></SessionProvider></BrowserRouter><Toasts /></QueryClientProvider></ThemeProvider></StrictMode>)

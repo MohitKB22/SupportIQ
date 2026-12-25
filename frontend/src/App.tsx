@@ -3,7 +3,7 @@ import { Link, Navigate, Outlet, Route, Routes, useLocation } from 'react-router
 import { PortalShell, StaffShell } from '@/components/layout/Shell'
 import { Button, Card, Empty, Loading } from '@/components/ui'
 import { homeOf, useSession } from '@/context/session'
-import { useDemo } from '@/hooks/useDemo'
+import { DEMO_BUILD, useDemo } from '@/hooks/useDemo'
 import * as Auth from '@/pages/auth'
 
 const page = <K extends string>(load: () => Promise<{ [P in K]: React.ComponentType<never> }>, k: K) => lazy(async () => ({ default: (await load())[k] as React.ComponentType<Record<string, unknown>> }))
@@ -28,9 +28,9 @@ const Missing = ({ home }: { home: string }) => <Card><Empty title="This page do
 export default function App() {
   const { me, loading } = useSession(), demo = useDemo(), start = useLocation().pathname === '/'
   // The front door. In a demo it always opens, even for a visitor who picked a role earlier.
-  if (start && !loading && (!me || demo.on)) return <Auth.Welcome />
+  if (start && (DEMO_BUILD || !loading) && (!me || demo.on)) return <Auth.Welcome />
   if (start && me && !demo.checking) return <Navigate to={homeOf(me)} replace />
-  if (loading || start) return <div className="mx-auto max-w-3xl pt-24"><Loading rows={6} /></div>
+  if (loading || start) return <div className="mx-auto max-w-3xl px-5 pt-24">{demo.waking && <p role="status" className="mb-6 text-lg font-semibold">Starting the server. This takes about a minute.</p>}<Loading rows={6} /></div>
   const open = <><Route path="/reset-password" element={<Auth.Reset />} /><Route path="/accept-invite" element={<Auth.AcceptInvite />} /></>
   if (!me) return <Routes>{open}<Route path="/register" element={<Auth.Register />} /><Route path="/forgot-password" element={<Auth.Forgot />} /><Route path="*" element={<Auth.Login />} /></Routes>
   if (me.membership?.role === 'requester') return <Routes>{open}<Route element={<PortalShell />}><Route element={<Content />}>

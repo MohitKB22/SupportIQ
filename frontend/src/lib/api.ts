@@ -3,6 +3,11 @@ export class ApiError extends Error {
   constructor(public status: number, public code: string, message: string, public fields: Record<string, string> = {}) { super(message) }
 }
 
+/** True when the host answered instead of the app, as free hosts do while they wake a sleeping server. */
+export const isAsleep = (e: unknown) => e instanceof ApiError && [0, 502, 503, 504].includes(e.status) && (e.code === 'error' || e.code === 'offline')
+/** For TanStack Query: waits patiently for a sleeping server, and gives up quickly on real errors. */
+export const patient = { retry: (n: number, e: unknown) => (isAsleep(e) ? n < 80 : n < 2 && (!(e instanceof ApiError) || e.status >= 500)), retryDelay: (n: number, e: unknown) => (isAsleep(e) ? 3000 : Math.min(1000 * 2 ** n, 8000)) }
+
 const BASE = '/api/v1'
 const cookie = (name: string) => document.cookie.split('; ').find((c) => c.startsWith(`${name}=`))?.split('=')[1] ?? ''
 let refreshing: Promise<boolean> | null = null
@@ -40,6 +45,7 @@ async function raw(method: string, path: string, body?: unknown): Promise<Respon
 
 export async function request<T = unknown>(method: string, path: string, body?: unknown): Promise<T> {
   const r = await raw(method, path, body)
+  if (r.status !== 204 && !r.headers.get('content-type')?.includes('json')) throw new ApiError(503, 'error', 'SupportIQ is starting. Try again in a minute.')
   return (r.status === 204 ? undefined : await r.json()) as T
 }
 export const api = {

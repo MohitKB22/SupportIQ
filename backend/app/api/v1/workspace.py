@@ -327,7 +327,8 @@ ws = APIRouter()
 async def _stream(sock: WebSocket, ticket: str, topic) -> None:
     """Checks the single-use pass and access, then forwards messages until the browser leaves."""
     origin = sock.headers.get("origin")
-    if origin and origin != settings.FRONTEND_URL and settings.is_production:
+    own = f"//{sock.headers.get('host')}"  # the browser app may also be served from this address
+    if origin and origin != settings.FRONTEND_URL and not origin.endswith(own) and settings.is_production:
         await sock.close(4403)
         return
 
