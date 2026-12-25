@@ -1,3 +1,4 @@
+import { useQueryClient } from '@tanstack/react-query'
 import { Component, lazy, Suspense, type ReactNode } from 'react'
 import { Link, Navigate, Outlet, Route, Routes, useLocation } from 'react-router-dom'
 import { PortalShell, StaffShell } from '@/components/layout/Shell'
@@ -26,11 +27,13 @@ function Need({ p }: { p: string }) { const { can } = useSession(); return can(p
 const Missing = ({ home }: { home: string }) => <Card><Empty title="This page does not exist" text="The address may be wrong, or the page was moved."><Button asChild><Link to={home}>Go back home</Link></Button></Empty></Card>
 
 export default function App() {
-  const { me, loading } = useSession(), demo = useDemo(), start = useLocation().pathname === '/'
+  const { me, loading } = useSession(), demo = useDemo(), store = useQueryClient(), start = useLocation().pathname === '/'
   // The front door. In a demo it always opens, even for a visitor who picked a role earlier.
   if (start && (DEMO_BUILD || !loading) && (!me || demo.on)) return <Auth.Welcome />
   if (start && me && !demo.checking) return <Navigate to={homeOf(me)} replace />
-  if (loading || start) return <div className="mx-auto max-w-3xl px-5 pt-24">{demo.waking && <p role="status" className="mb-6 text-lg font-semibold">Starting the server. This takes about a minute.</p>}<Loading rows={6} /></div>
+  // Just signed in: the session is stored, but this component has not been told yet. Wait instead of sending the person away.
+  const arriving = !me && !!store.getQueryData(['me'])
+  if (loading || start || arriving) return <div className="mx-auto max-w-3xl px-5 pt-24">{demo.waking && <p role="status" className="mb-6 text-lg font-semibold">Starting the server. This takes about a minute.</p>}<Loading rows={6} /></div>
   const open = <><Route path="/reset-password" element={<Auth.Reset />} /><Route path="/accept-invite" element={<Auth.AcceptInvite />} /></>
   if (!me) return <Routes>{open}<Route path="/register" element={<Auth.Register />} /><Route path="/forgot-password" element={<Auth.Forgot />} /><Route path="/login" element={<Auth.Login />} />{/* The demo forgets sessions when its server restarts, and a role is chosen, not typed. */}<Route path="*" element={demo.on ? <Navigate to="/" replace /> : <Auth.Login />} /></Routes>
   if (me.membership?.role === 'requester') return <Routes>{open}<Route element={<PortalShell />}><Route element={<Content />}>
