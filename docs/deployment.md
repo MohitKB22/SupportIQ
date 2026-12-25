@@ -6,6 +6,10 @@ The root `Dockerfile` holds everything: browser app, API, background jobs and a 
 
 **It keeps nothing.** Each start moves the sample dates to today and forgets what visitors changed, including organizations they created. A free service sleeps when nobody visits, and the first visit after that can take a minute or two.
 
+### Browser app on Vercel
+
+The live demo serves the pages from Vercel, which never sleeps, and keeps the server on Render. Import the repository in Vercel with `frontend` as the root directory. `frontend/vercel.json` holds everything else: it forwards `/api` to the server, and builds with `VITE_DEMO=true` so the welcome page shows the roles at once and waits for a sleeping server. Set `FRONTEND_URL` on Render to the Vercel address. For your own copy, replace the server's host name in that file.
+
 ## Real use
 
 You need PostgreSQL 16 or newer with pgvector, Redis, and a host that runs Docker, for example Render paid plans, Railway, or your own server with `docker-compose.yml`.
@@ -13,7 +17,7 @@ You need PostgreSQL 16 or newer with pgvector, Redis, and a host that runs Docke
 1. Build `backend/Dockerfile` with `backend` as the context. Run it three times: the API (its default command, with `RUN_MIGRATIONS=1`), one or more workers (`celery -A app.workers.celery_app worker`), and exactly one scheduler (`celery -A app.workers.celery_app beat`).
 2. Set `APP_ENV=production`, `DATABASE_URL`, `REDIS_URL`, `JWT_SECRET_KEY` and `FRONTEND_URL`. The full list is in `.env.example`. Leave `DEMO_LOGIN` out.
 3. Keep uploads with `STORAGE_PROVIDER=s3` and the `S3_*` values, because most hosts empty the disk on each deploy.
-4. Serve the browser app from the same address as the API. `frontend/Dockerfile` does this with nginx. On Vercel: put your API's host in `frontend/vercel.json`, import the repository with `frontend` as the root directory, and set `VITE_WS_URL=wss://YOUR-API`.
+4. Serve the browser app from the same address as the API. `frontend/Dockerfile` does this with nginx. On Vercel: put your API's host in `frontend/vercel.json`, remove `VITE_DEMO=true`, import the repository with `frontend` as the root directory.
 5. Wait until `/ready` answers `ready`.
 
 ## Railway

@@ -2,7 +2,7 @@
 
 IT support desk for many organizations: tickets, incidents, SLA deadlines, a knowledge base, automation rules, AI suggestions with sources, and a separate customer portal.
 
-**Live demo:** https://supportiq-9q0h.onrender.com. Pick a role to enter. The free server sleeps when nobody visits, so the first load can take a minute or two. The sample data resets each time it wakes.
+**Live demo:** https://support-iq-mauve.vercel.app. Pick a role to enter. The page opens at once. The free server behind it sleeps when nobody visits, so the first workspace can take about a minute. The sample data resets each time the server wakes.
 
 **Built with** React 19, TypeScript, Vite, Tailwind CSS, Radix/shadcn-style components, TanStack Query, FastAPI, SQLAlchemy 2, PostgreSQL with pgvector, Redis, Celery and an MCP server.
 
