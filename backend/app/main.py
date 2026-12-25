@@ -2,10 +2,12 @@ import logging
 import time
 import uuid
 from contextlib import asynccontextmanager
+from pathlib import Path
 
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
+from fastapi.responses import FileResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
 from sqlalchemy import text
 
 from app.api.v1 import auth, intelligence, operations, people, tickets, workspace
@@ -71,3 +73,25 @@ def ready():
         checks["redis"] = "unreachable"
     ok = all(v == "ok" for v in checks.values())
     return JSONResponse({"status": "ready" if ok else "not ready", "checks": checks}, 200 if ok else 503)
+
+
+CSP = ("default-src 'self'; img-src 'self' data: https:; style-src 'self' 'unsafe-inline'; connect-src 'self' ws: wss:; "
+       "frame-ancestors 'none'; base-uri 'self'; form-action 'self'")
+
+
+def serve_browser_app(app: FastAPI, folder: Path) -> None:
+    """Added last, so every API route wins. Unknown addresses get index.html, because the browser app has its own routes."""
+    app.mount("/assets", StaticFiles(directory=folder / "assets"), name="assets")
+
+    @app.get("/{path:path}", include_in_schema=False)
+    def page(path: str):
+        if path.split("/")[0] in ("api", "ws"):
+            raise errors.NotFound("Not found.")
+        file = (folder / path).resolve()
+        if path and file.is_file() and file.is_relative_to(folder.resolve()):
+            return FileResponse(file)
+        return FileResponse(folder / "index.html", headers={"Content-Security-Policy": CSP, "Cache-Control": "no-cache"})
+
+
+if settings.STATIC_DIR:
+    serve_browser_app(app, Path(settings.STATIC_DIR))

@@ -44,6 +44,8 @@ class Settings(BaseSettings):
     MAX_UPLOAD_MB: int = 10
 
     FRONTEND_URL: str = "http://localhost:5173"
+    # A built browser app to serve from this process, so one address holds everything. Empty: API only.
+    STATIC_DIR: str = ""
     BACKEND_URL: str = "http://localhost:8000"
 
     SMTP_HOST: str = ""

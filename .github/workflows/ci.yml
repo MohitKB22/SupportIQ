@@ -53,3 +53,31 @@ jobs:
           cd frontend && npx playwright install --with-deps chromium && npm run e2e
       - if: failure()
         run: tail -n 100 /tmp/api.log /tmp/worker.log || true
+
+  images:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Start everything with Docker Compose
+        run: |
+          printf 'JWT_SECRET_KEY=%s\nPOSTGRES_PASSWORD=ci-only\nDEMO_LOGIN=true\n' "$(openssl rand -hex 32)" > .env
+          docker compose up --build -d --wait --wait-timeout 180 || true
+          docker compose run --rm seed
+          curl -fsS --retry 20 --retry-delay 3 --retry-all-errors http://localhost:8080/api/v1/auth/demo
+          curl -fsS -X POST -H 'Content-Type: application/json' -d '{"role":"admin"}' http://localhost:8080/api/v1/auth/demo
+          docker compose ps
+      - if: failure()
+        run: docker compose logs --tail 60
+      - run: docker compose down -v
+      - name: The one-container demo starts, resets its dates and fits a small server
+        run: |
+          docker build -t demo .
+          docker network create d && docker run -d --name redis --network d redis:7-alpine
+          docker run -d --name demo --network d --memory 512m -p 8000:8000 -e RUN_WORKER=1 -e REDIS_URL=redis://redis:6379/0 -e JWT_SECRET_KEY="$(openssl rand -hex 32)" -e FRONTEND_URL=https://demo.example.com demo
+          curl -fsS --retry 40 --retry-delay 2 --retry-all-errors http://localhost:8000/ready
+          curl -fsS -X POST -H 'Content-Type: application/json' -d '{"role":"admin"}' http://localhost:8000/api/v1/auth/demo
+          curl -fsS http://localhost:8000/ | grep -q SupportIQ
+          sleep 10; docker stats --no-stream demo
+      - if: failure()
+        run: docker logs demo --tail 80

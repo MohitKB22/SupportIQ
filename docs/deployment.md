@@ -1,30 +1,24 @@
 # Deployment
 
-The browser app goes to Vercel. The API, worker, PostgreSQL and Redis go to Render or any host that runs Docker.
+## Public demo
 
-## 1. API on Render
+The root `Dockerfile` holds everything: browser app, API, background jobs and a small database with the sample data. In Render choose New, Blueprint, and pick the repository. `render.yaml` does the rest, on free plans.
 
-1. Push the repository to GitHub.
-2. In Render choose New, Blueprint, and pick the repository. `render.yaml` creates the API, database and Redis.
-3. Fill in `FRONTEND_URL` once you know the Vercel address, and `ANTHROPIC_API_KEY` if you have one.
-4. Wait until `https://YOUR-API.onrender.com/ready` answers `ready`.
+**It keeps nothing.** Each start moves the sample dates to today and forgets what visitors changed, including organizations they created. A free service sleeps when nobody visits, and the first visit after that can take a minute or two.
 
-The blueprint sets up a **public demo**: `APP_ENV=demo`, role sign-in on, sample data loaded at the first start. For real customers use `APP_ENV=production` and delete `DEMO_LOGIN`.
+## Real use
 
-`RUN_WORKER=1` runs the API and the background jobs in one container, which suits a demo. Free services sleep when idle, and SLA warnings wait until the next visit. For real use, set it to `0` and add one worker (`celery -A app.workers.celery_app worker`) and exactly one scheduler (`celery -A app.workers.celery_app beat`).
+You need PostgreSQL 16 or newer with pgvector, Redis, and a host that runs Docker, for example Render paid plans, Railway, or your own server with `docker-compose.yml`.
 
-**Files.** The disk of a Render web service is emptied on each deploy. Set `STORAGE_PROVIDER=s3` and the `S3_*` values to keep uploads.
-
-## 2. Browser app on Vercel
-
-1. In `frontend/vercel.json`, replace `YOUR-API.onrender.com` with your API's host. The app and API then share one address, which the cookies need.
-2. Import the repository with `frontend` as the root directory.
-3. Add the variable `VITE_WS_URL=wss://YOUR-API.onrender.com`. Live updates connect straight to the API.
-4. Deploy, then set `FRONTEND_URL` on Render to the final address.
+1. Build `backend/Dockerfile` with `backend` as the context. Run it three times: the API (its default command, with `RUN_MIGRATIONS=1`), one or more workers (`celery -A app.workers.celery_app worker`), and exactly one scheduler (`celery -A app.workers.celery_app beat`).
+2. Set `APP_ENV=production`, `DATABASE_URL`, `REDIS_URL`, `JWT_SECRET_KEY` and `FRONTEND_URL`. The full list is in `.env.example`. Leave `DEMO_LOGIN` out.
+3. Keep uploads with `STORAGE_PROVIDER=s3` and the `S3_*` values, because most hosts empty the disk on each deploy.
+4. Serve the browser app from the same address as the API. `frontend/Dockerfile` does this with nginx. On Vercel: put your API's host in `frontend/vercel.json`, import the repository with `frontend` as the root directory, and set `VITE_WS_URL=wss://YOUR-API`.
+5. Wait until `/ready` answers `ready`.
 
 ## Railway
 
-Create a service from `backend/` (it uses the Dockerfile), add PostgreSQL with pgvector and Redis, and set the same variables as in `render.yaml`.
+Create a service from `backend/` (it uses the Dockerfile), add PostgreSQL with pgvector and Redis, and set the variables from step 2 above.
 
 ## Database
 

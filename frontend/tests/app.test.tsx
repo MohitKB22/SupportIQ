@@ -12,7 +12,7 @@ describe('Welcome and sign-in', () => {
     let role = ''
     const calls = server({ ...quiet, 'GET /auth/demo': { enabled: true }, 'GET /auth/me': () => (role ? { status: 200, body: person('requester', []) } : out()), 'POST /auth/demo': (b: unknown) => { role = (b as { role: string }).role; return { status: 200, body: { ok: true } } }, 'GET /tickets': { items: [], total: 0, page: 1, page_size: 15 } })
     show(<App />)
-    await screen.findByText('These roles open sample data.')
+    await screen.findByText(/These roles open sample data/)
     await userEvent.click(screen.getByRole('button', { name: /Customer/ }))
     await screen.findByRole('heading', { name: 'Hello Test' })
     expect(calls.find((c) => c.key === 'POST /auth/demo')?.body).toEqual({ role: 'customer' })

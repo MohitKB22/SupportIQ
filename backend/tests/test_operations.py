@@ -229,3 +229,26 @@ def test_websocket_delivers_and_guards(org, rival, live):
     for path in (f"/ws/notifications?ticket={used}", "/ws/notifications?ticket=x", "/ws/notifications", f"/ws/tickets/{t['id']}?ticket={pas(rival.owner)}", f"/ws/tickets/{t['id']}?ticket={pas(org.requester2)}"):
         with pytest.raises(InvalidStatus), connect(live + path):
             pass
+
+
+def test_one_process_can_serve_the_browser_app(tmp_path):
+    from fastapi import FastAPI
+    from fastapi.testclient import TestClient
+
+    from app.core import errors
+    from app.main import serve_browser_app
+
+    site = tmp_path / "site"
+    (site / "assets").mkdir(parents=True)
+    (site / "index.html").write_text("<title>App</title>")
+    (site / "favicon.svg").write_text("<svg/>")
+    (tmp_path / "secret.txt").write_text("secret")
+    small = FastAPI()
+    errors.install(small)
+    serve_browser_app(small, site)
+    c = TestClient(small)
+    r = c.get("/tickets/123")
+    assert r.status_code == 200 and "<title>App" in r.text and "frame-ancestors 'none'" in r.headers["content-security-policy"]
+    assert c.get("/favicon.svg").text == "<svg/>"
+    assert c.get("/api/v1/nothing").status_code == 404
+    assert "secret" not in c.get("/%2e%2e/secret.txt").text

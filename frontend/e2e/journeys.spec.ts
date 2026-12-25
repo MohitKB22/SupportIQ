@@ -50,7 +50,7 @@ test('a live reply appears without reloading', async ({ browser }) => {
   await a.waitForTimeout(1500)
   await enter(b, 'Administrator')
   await call(b, `/tickets/${t.id}/comments`, { method: 'POST', body: { content: 'This arrived live', visibility: 'public' } })
-  await expect(a.getByText('This arrived live')).toBeVisible({ timeout: 8000 })
+  await expect(a.getByLabel('Conversation').getByText('This arrived live')).toBeVisible({ timeout: 8000 })
 })
 
 test('a new organization starts empty and cannot reach anyone else’s data', async ({ page }) => {
