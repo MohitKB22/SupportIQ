@@ -78,7 +78,9 @@ def test_password_reset_works_once(monkeypatch):
     c.ok("POST", "/auth/login", {"email": email, "password": "Another-pass-1"})
 
 
-def test_login_is_rate_limited():
+def test_login_is_rate_limited(monkeypatch):
+    from app.core import redis as limits
+    monkeypatch.setattr(limits.time, "time", lambda now=limits.time.time(): now)  # the limit counts per clock minute
     c = Client(app)
     codes = [c.request("POST", "/auth/login", json={"email": "target@example.com", "password": "x"}).status_code for _ in range(10)]
     assert codes[:8] == [401] * 8 and codes[8:] == [429, 429]

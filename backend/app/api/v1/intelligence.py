@@ -25,9 +25,12 @@ router = APIRouter()
 
 @router.get("/knowledge/articles", tags=["Knowledge"])
 def articles(a: Me, q: str | None = Query(None, max_length=200), status: Literal["draft", "published", "archived"] | None = None,
-             visibility: Literal["internal", "public"] | None = None, category_id: uuid.UUID | None = None, page: Page = 1, page_size: Size = 25):
+             visibility: Literal["internal", "public"] | None = None, category_id: uuid.UUID | None = None, suggest: bool = False,
+             page: Page = 1, page_size: Size = 25):
+    """With `q`, the best match comes first. `suggest` reads `q` as a described problem, not as exact search words."""
     s = knowledge.visible(a)
-    s = knowledge.search_filter(s, q.strip()) if q and q.strip() else s
+    if q and q.strip():
+        s = knowledge.suggest_filter(a, s, q.strip()) if suggest else knowledge.search_filter(s, q.strip())
     for col, v in ((Article.status, status), (Article.visibility, visibility), (Article.category_id, category_id)):
         s = s.where(col == v) if v else s
     r = page_of(a.db, s.order_by(Article.updated_at.desc()), page, page_size)

@@ -98,7 +98,8 @@ def retrieve(db: Session, query: str, public_only: bool, limit: int = 5) -> list
     scored: dict[uuid.UUID, dict] = {}
     for i, (c, a, d) in enumerate(by_vector):
         similarity = 1 - float(d)
-        if a.id not in by_word and similarity < 0.15:
+        # local-hash only sees shared words, so without one a likeness is two words landing on the same number.
+        if a.id not in by_word and (settings.EMBEDDING_MODEL == "local-hash" or similarity < 0.15):
             continue
         score = 1 / (10 + i) + (1 / (10 + by_word[a.id]) if a.id in by_word else 0)
         if a.id not in scored or score > scored[a.id]["score"]:

@@ -122,7 +122,7 @@ Base path: `/api/v1`. The running server shows every field at `/api/docs`.
 
 | Method | Path | What it does |
 | --- | --- | --- |
-| GET | `/knowledge/articles` | Read: knowledge articles |
+| GET | `/knowledge/articles` | With `q`, the best match comes first. `suggest` reads `q` as a described problem, not as exact search words. |
 | POST | `/knowledge/articles` | Create or run: knowledge articles |
 | GET | `/knowledge/articles/{id}` | Read: knowledge articles |
 | PATCH | `/knowledge/articles/{id}` | Change: knowledge articles |

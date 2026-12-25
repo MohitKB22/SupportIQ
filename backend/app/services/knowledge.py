@@ -27,8 +27,19 @@ def get(a: Actor, id_: uuid.UUID, count_view: bool = False) -> Article:
 
 
 def search_filter(q: Select, term: str) -> Select:
+    """Best match first. Title words count more than words in the text."""
     tsq = func.websearch_to_tsquery(text("'english'"), term)
-    return q.where(Article.search.op("@@")(tsq) | Article.title.ilike(f"%{term}%"))
+    return q.where(Article.search.op("@@")(tsq) | Article.title.ilike(f"%{term}%")).order_by(func.ts_rank(Article.search, tsq).desc())
+
+
+def suggest_filter(a: Actor, q: Select, sentence: str) -> Select:
+    """Articles for a problem written as a sentence. Any word may match, so articles that match far worse
+    than the best one are dropped: they only share everyday words such as "every" or "minutes"."""
+    from app.ai.rag import words
+    tsq = func.websearch_to_tsquery(text("'english'"), " or ".join(dict.fromkeys(words(sentence)[:20])))
+    rank = func.ts_rank(Article.search, tsq)
+    best = a.db.scalar(select(func.max(rank)).where(Article.id.in_(q.with_only_columns(Article.id)))) or 0
+    return q.where(Article.search.op("@@")(tsq), rank >= best * 0.5).order_by(rank.desc())
 
 
 def _slug(a: Actor, title: str) -> str:

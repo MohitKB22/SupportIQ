@@ -109,6 +109,19 @@ def test_customers_only_find_public_published_articles(org, library):
     assert any("INTERNAL-ONLY" in x["passage"] for x in org.agent.ok("POST", "/knowledge/search", {"query": "vpn gateway restart"})["items"])
 
 
+def test_article_search_puts_the_best_match_first(org):
+    """The off-topic article is newer, so sorting by date would show it first."""
+    def publish(title, content):
+        x = org.owner.ok("POST", "/knowledge/articles", {"title": title, "content": content, "visibility": "public"})
+        org.owner.ok("POST", f"/knowledge/articles/{x['id']}/publish")
+    publish("Quokka tunnel drops", "Restart the quokka tunnel client when the tunnel drops.")
+    publish("Clean the fuser", "Do this every month. It takes a few minutes. The quokka logo is on the lid.")
+    find = lambda **q: [x["title"] for x in org.requester.ok("GET", "/knowledge/articles", params=q)["items"]]  # noqa: E731
+    assert find(q="quokka") == ["Quokka tunnel drops", "Clean the fuser"]
+    assert find(q="My quokka tunnel drops every few minutes", suggest=True) == ["Quokka tunnel drops"]
+    assert find(q="the and of", suggest=True) == []
+
+
 def test_unpublishing_removes_an_article_from_search(org):
     a = org.owner.ok("POST", "/knowledge/articles", {"title": "Zeppelin mooring guide", "content": "zeppelin mooring", "visibility": "public"})
     find = lambda: org.owner.ok("POST", "/knowledge/search", {"query": "zeppelin"})["items"]  # noqa: E731
