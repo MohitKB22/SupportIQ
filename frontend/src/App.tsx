@@ -2,7 +2,8 @@ import { Component, lazy, Suspense, type ReactNode } from 'react'
 import { Link, Navigate, Outlet, Route, Routes, useLocation } from 'react-router-dom'
 import { PortalShell, StaffShell } from '@/components/layout/Shell'
 import { Button, Card, Empty, Loading } from '@/components/ui'
-import { useSession } from '@/context/session'
+import { homeOf, useSession } from '@/context/session'
+import { useDemo } from '@/hooks/useDemo'
 import * as Auth from '@/pages/auth'
 
 const page = <K extends string>(load: () => Promise<{ [P in K]: React.ComponentType<never> }>, k: K) => lazy(async () => ({ default: (await load())[k] as React.ComponentType<Record<string, unknown>> }))
@@ -21,23 +22,26 @@ class Boundary extends Component<{ children: ReactNode; at: string }, { bad: boo
 }
 const Content = () => { const { pathname } = useLocation(); return <Boundary at={pathname}><Suspense fallback={<Loading rows={8} />}><Outlet /></Suspense></Boundary> }
 /** Hides pages a role cannot use. The backend enforces the same rule on every request. */
-function Need({ p }: { p: string }) { const { can } = useSession(); return can(p) ? <Outlet /> : <Card><Empty title="Your role does not include this page" text="Ask an administrator if you need access."><Button asChild><Link to="/">Go to the dashboard</Link></Button></Empty></Card> }
+function Need({ p }: { p: string }) { const { can } = useSession(); return can(p) ? <Outlet /> : <Card><Empty title="Your role does not include this page" text="Ask an administrator if you need access."><Button asChild><Link to="/dashboard">Go to the dashboard</Link></Button></Empty></Card> }
 const Missing = ({ home }: { home: string }) => <Card><Empty title="This page does not exist" text="The address may be wrong, or the page was moved."><Button asChild><Link to={home}>Go back home</Link></Button></Empty></Card>
 
 export default function App() {
-  const { me, loading } = useSession()
-  if (loading) return <div className="mx-auto max-w-3xl pt-24"><Loading rows={6} /></div>
+  const { me, loading } = useSession(), demo = useDemo(), start = useLocation().pathname === '/'
+  // The front door. In a demo it always opens, even for a visitor who picked a role earlier.
+  if (start && !loading && (!me || demo.on)) return <Auth.Welcome />
+  if (start && me && !demo.checking) return <Navigate to={homeOf(me)} replace />
+  if (loading || start) return <div className="mx-auto max-w-3xl pt-24"><Loading rows={6} /></div>
   const open = <><Route path="/reset-password" element={<Auth.Reset />} /><Route path="/accept-invite" element={<Auth.AcceptInvite />} /></>
-  if (!me) return <Routes>{open}<Route path="/" element={<Auth.Welcome />} /><Route path="/register" element={<Auth.Register />} /><Route path="/forgot-password" element={<Auth.Forgot />} /><Route path="*" element={<Auth.Login />} /></Routes>
+  if (!me) return <Routes>{open}<Route path="/register" element={<Auth.Register />} /><Route path="/forgot-password" element={<Auth.Forgot />} /><Route path="*" element={<Auth.Login />} /></Routes>
   if (me.membership?.role === 'requester') return <Routes>{open}<Route element={<PortalShell />}><Route element={<Content />}>
     <Route path="/portal" element={<PortalHome />} /><Route path="/portal/new" element={<PortalNew />} /><Route path="/portal/tickets/:id" element={<PortalTicket />} /><Route path="/portal/articles" element={<PortalArticles />} /><Route path="/portal/articles/:id" element={<PortalArticle />} /><Route path="/portal/notifications" element={<NotificationsPage portal />} /><Route path="/portal/profile" element={<Profile />} /><Route path="/portal/*" element={<Missing home="/portal" />} /><Route path="*" element={<Navigate to="/portal" replace />} /></Route></Route></Routes>
   return <Routes>{open}<Route element={<StaffShell />}><Route element={<Content />}>
-    <Route path="/" element={me.organization ? <Overview /> : <Navigate to="/platform" replace />} />{['/login', '/register', '/forgot-password'].map((p) => <Route key={p} path={p} element={<Navigate to="/" replace />} />)}<Route path="/settings" element={<SettingsHub />} /><Route path="/profile" element={<Profile />} />{me.user.is_platform_admin && <Route path="/platform" element={<Platform />} />}
+    {me.organization && <Route path="/dashboard" element={<Overview />} />}{['/login', '/register', '/forgot-password'].map((p) => <Route key={p} path={p} element={<Navigate to={homeOf(me)} replace />} />)}<Route path="/settings" element={<SettingsHub />} /><Route path="/profile" element={<Profile />} />{me.user.is_platform_admin && <Route path="/platform" element={<Platform />} />}
     {me.organization && <><Route path="/notifications" element={<NotificationsPage />} /><Route path="/help" element={<Help />} />
       <Route element={<Need p="ticket.view" />}><Route path="/queue" element={<Tickets key="queue" mode="queue" />} /><Route path="/tickets" element={<Tickets key="all" />} /><Route path="/requests" element={<Tickets key="requests" mode="requests" />} /><Route path="/tickets/:id" element={<TicketPage />} /></Route>
       <Route element={<Need p="incident.view" />}><Route path="/incidents" element={<Incidents />} /><Route path="/incidents/:id" element={<IncidentPage />} /></Route><Route element={<Need p="customer.view" />}><Route path="/customers" element={<Customers />} /><Route path="/customers/:id" element={<CustomerPage />} /></Route>
       <Route element={<Need p="agent.view" />}><Route path="/agents" element={<Agents />} /><Route path="/agents/:id" element={<AgentPage />} /><Route path="/teams" element={<Teams />} /><Route path="/teams/:id" element={<TeamPage />} /></Route><Route element={<Need p="sla.view" />}><Route path="/sla" element={<Sla />} /></Route>
       <Route element={<Need p="kb.view" />}><Route path="/knowledge" element={<Knowledge />} /><Route path="/knowledge/new" element={<NewArticle />} /><Route path="/knowledge/:id" element={<ArticlePage />} /></Route><Route element={<Need p="automation.view" />}><Route path="/automation" element={<Automation />} /></Route><Route element={<Need p="ai.use" />}><Route path="/assistant" element={<Assistant />} /></Route><Route element={<Need p="analytics.view" />}><Route path="/analytics" element={<Analytics />} /></Route>
       <Route element={<Need p="org.manage" />}><Route path="/settings/organization" element={<OrganizationSettings />} /></Route><Route element={<Need p="user.manage" />}><Route path="/settings/users" element={<UsersPage />} /></Route><Route element={<Need p="role.manage" />}><Route path="/settings/roles" element={<RolesPage />} /></Route><Route element={<Need p="integration.manage" />}><Route path="/settings/integrations" element={<Integrations />} /></Route><Route element={<Need p="audit.view" />}><Route path="/settings/audit" element={<AuditPage />} /></Route><Route element={<Need p="billing.manage" />}><Route path="/settings/billing" element={<Billing />} /></Route></>}
-    <Route path="*" element={<Missing home="/" />} /></Route></Route></Routes>
+    <Route path="*" element={<Missing home={homeOf(me)} />} /></Route></Route></Routes>
 }

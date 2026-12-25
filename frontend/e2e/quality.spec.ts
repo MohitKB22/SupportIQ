@@ -2,7 +2,7 @@ import AxeBuilder from '@axe-core/playwright'
 import { expect, test } from '@playwright/test'
 import { call, enter } from './helpers'
 
-const STAFF = ['/', '/tickets', '/queue', '/incidents', '/customers', '/knowledge', '/assistant', '/analytics', '/settings', '/agents', '/teams', '/sla', '/automation', '/settings/organization', '/settings/users', '/settings/roles', '/settings/integrations', '/settings/audit', '/settings/billing', '/notifications', '/profile', '/help']
+const STAFF = ['/dashboard', '/tickets', '/queue', '/incidents', '/customers', '/knowledge', '/assistant', '/analytics', '/settings', '/agents', '/teams', '/sla', '/automation', '/settings/organization', '/settings/users', '/settings/roles', '/settings/integrations', '/settings/audit', '/settings/billing', '/notifications', '/profile', '/help']
 
 for (const theme of ['light', 'dark'] as const) test(`no accessibility violations, ${theme}`, async ({ page }) => {
   test.setTimeout(180_000)

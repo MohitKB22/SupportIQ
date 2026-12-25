@@ -6,7 +6,7 @@ export type SettingsItem = NavItem & { text: string }
 
 /** The daily work. Everything people set up once lives in Settings. */
 export const MAIN: NavItem[] = [
-  { to: '/', label: 'Dashboard', icon: LayoutDashboard },
+  { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { to: '/tickets', label: 'Tickets', icon: Ticket, need: 'ticket.view', also: ['/queue', '/requests', '/incidents'] },
   { to: '/customers', label: 'Customers', icon: Building2, need: 'customer.view' },
   { to: '/knowledge', label: 'Knowledge Base', icon: BookOpen, need: 'kb.view' },
@@ -38,5 +38,5 @@ export const SETTINGS: { title: string; items: SettingsItem[] }[] = [
   ] },
 ]
 export const PLATFORM: SettingsItem = { to: '/platform', label: 'Platform', icon: Activity, text: 'Every organization on this installation' }
-export const inside = (path: string, base: string) => path === base || (base !== '/' && path.startsWith(`${base}/`))
+export const inside = (path: string, base: string) => path === base || path.startsWith(`${base}/`)
 export const SETTINGS_ITEM: NavItem = { to: '/settings', label: 'Settings', icon: Settings, also: [...SETTINGS.flatMap((g) => g.items.map((i) => i.to)), PLATFORM.to] }

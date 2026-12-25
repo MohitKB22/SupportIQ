@@ -17,6 +17,11 @@ describe('Welcome and sign-in', () => {
     await screen.findByRole('heading', { name: 'Hello Test' })
     expect(calls.find((c) => c.key === 'POST /auth/demo')?.body).toEqual({ role: 'customer' })
   })
+  it('sends a signed-in person past the welcome page when demo mode is off', async () => {
+    server({ ...quiet, 'GET /auth/me': person('requester', []), 'GET /tickets': { items: [], total: 0, page: 1, page_size: 15 } })
+    show(<App />)
+    expect(await screen.findByRole('heading', { name: 'Hello Test' })).toBeInTheDocument()
+  })
   it('leads to the sign-in form when demo mode is off', async () => {
     const calls = server({ ...quiet, 'GET /auth/me': out })
     show(<App />)

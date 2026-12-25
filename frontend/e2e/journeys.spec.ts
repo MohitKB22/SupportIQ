@@ -90,6 +90,21 @@ test('roles limit what people see and what the server allows', async ({ page }) 
   for (const p of ['/customers', '/agents', '/analytics/dashboard', '/audit-logs']) expect((await call(page, p)).status, p).toBe(403)
 })
 
+test('the front page always offers the roles, also to a visitor who picked one before', async ({ page }) => {
+  await enter(page, 'Customer')
+  await expect(page).toHaveURL(/\/portal$/)
+  await page.goto('/')
+  await expect(page.getByRole('heading', { name: 'Welcome to SupportIQ' })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Continue as Meera Kulkarni' })).toBeVisible()
+  await page.getByRole('button', { name: /^Administrator/ }).click()
+  await expect(page).toHaveURL(/\/dashboard$/)
+  await page.reload()
+  await expect(page.getByRole('heading', { name: /, Priya/ })).toBeVisible()
+  await page.getByRole('button', { name: /Account menu/ }).click()
+  await page.getByRole('menuitem', { name: 'Sign out' }).click()
+  await expect(page.getByRole('heading', { name: 'Welcome to SupportIQ' })).toBeVisible()
+})
+
 test('switching role works from the account menu', async ({ page }) => {
   await enter(page, 'Customer')
   await page.getByRole('button', { name: /Account menu/ }).click()
@@ -130,7 +145,7 @@ test('the assistant answers with sources', async ({ page }) => {
 test('dashboard numbers match the lists behind them', async ({ page }) => {
   await enter(page, 'Administrator')
   for (const [tile, view] of [['Open tickets', 'open'], ['Unassigned', 'unassigned'], ['Missed SLA', 'breached']]) {
-    await page.goto('/')
+    await page.goto('/dashboard')
     const shown = (await page.getByLabel('Key numbers').getByRole('link', { name: tile }).textContent())!.replace(tile, '')
     expect((await call(page, `/tickets?view=${view}`)).body.total, tile).toBe(Number(shown))
   }

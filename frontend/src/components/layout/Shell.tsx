@@ -87,7 +87,7 @@ function OrgSwitcher() {
   const label = <><Building2 aria-hidden /><span className="max-w-40 truncate">{me.organization.name}</span></>
   if (me.organizations.length < 2) return <span className="hidden min-h-11 items-center gap-2 px-2 font-semibold xl:flex [&_svg]:size-[18px]">{label}</span>
   return <Menu align="start" trigger={<Button className="max-lg:hidden" aria-label={`Organization: ${me.organization.name}. Change`}>{label}<ChevronsUpDown aria-hidden /></Button>}>{me.organizations.map((o) =>
-    <MenuItem key={o.id} onSelect={() => { if (o.id !== me.organization?.id) switchTo(o.id).then(() => go('/'), () => toast.error('Could not switch organization.')) }}>{o.id === me.organization?.id ? <Check /> : <span className="size-[18px]" />}<span>{o.name}<span className="block text-sm text-muted-foreground">{human(o.role)}</span></span></MenuItem>)}</Menu>
+    <MenuItem key={o.id} onSelect={() => { if (o.id !== me.organization?.id) switchTo(o.id).then(() => go('/dashboard'), () => toast.error('Could not switch organization.')) }}>{o.id === me.organization?.id ? <Check /> : <span className="size-[18px]" />}<span>{o.name}<span className="block text-sm text-muted-foreground">{human(o.role)}</span></span></MenuItem>)}</Menu>
 }
 
 const ROLES: [DemoRole, string][] = [['customer', 'Customer'], ['agent', 'Support agent'], ['admin', 'Administrator']]
@@ -101,8 +101,8 @@ function UserMenu({ portal }: { portal?: boolean }) {
     <MenuItem onSelect={() => go(portal ? '/portal/profile' : '/profile')}><UserRound />Profile and password</MenuItem>
     {!portal && me.organization && <MenuItem onSelect={() => go('/help')}><HelpCircle />Help center</MenuItem>}
     {demo.on && <><MenuLine /><MenuLabel>Switch role</MenuLabel>{ROLES.filter(([r]) => r !== mine).map(([r, l]) => <MenuItem key={r} onSelect={() => demo.enter.mutate(r)}><Users />{l}</MenuItem>)}</>}
-    {me.organizations.length > 1 && <><MenuLine /><MenuLabel>Organizations</MenuLabel>{me.organizations.filter((o) => o.id !== me.organization?.id).map((o) => <MenuItem key={o.id} onSelect={() => void switchTo(o.id).then(() => go('/'))}><Building2 />{o.name}</MenuItem>)}</>}
-    <MenuLine /><MenuItem onSelect={() => void signOut()}><LogOut />Sign out</MenuItem></Menu>
+    {me.organizations.length > 1 && <><MenuLine /><MenuLabel>Organizations</MenuLabel>{me.organizations.filter((o) => o.id !== me.organization?.id).map((o) => <MenuItem key={o.id} onSelect={() => void switchTo(o.id).then(() => go('/dashboard'))}><Building2 />{o.name}</MenuItem>)}</>}
+    <MenuLine /><MenuItem onSelect={() => void signOut().then(() => go('/'))}><LogOut />Sign out</MenuItem></Menu>
 }
 function ThemeButton() {
   const { dark, toggle } = useTheme()
@@ -118,7 +118,7 @@ export function StaffShell() {
   useEffect(() => { document.getElementById('main')?.scrollTo?.(0, 0) }, [at.pathname])
   const org = !!me?.organization
   return <div className="flex h-dvh overflow-hidden"><Skip />
-    <aside className="hidden w-64 shrink-0 flex-col border-r bg-card lg:flex"><Link to="/" className="flex h-16 shrink-0 items-center border-b px-5"><Logo /></Link><div className="flex-1 overflow-y-auto"><Sidebar /></div></aside>
+    <aside className="hidden w-64 shrink-0 flex-col border-r bg-card lg:flex"><Link to="/dashboard" className="flex h-16 shrink-0 items-center border-b px-5"><Logo /></Link><div className="flex-1 overflow-y-auto"><Sidebar /></div></aside>
     <D.Root open={nav} onOpenChange={setNav}><D.Portal><D.Overlay className="fixed inset-0 z-40 bg-black/50 lg:hidden" /><D.Content aria-describedby="" className="fixed inset-y-0 left-0 z-50 w-72 max-w-[88vw] overflow-y-auto border-r bg-card lg:hidden">
       <div className="flex h-16 items-center justify-between border-b pr-2 pl-5"><D.Title asChild><span><Logo /></span></D.Title><D.Close asChild><Button variant="ghost" size="icon" aria-label="Close menu"><X /></Button></D.Close></div><Sidebar onGo={() => setNav(false)} /></D.Content></D.Portal></D.Root>
     <div className="flex min-w-0 flex-1 flex-col">
