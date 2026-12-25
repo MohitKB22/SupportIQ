@@ -17,5 +17,4 @@ services:
     envVars:
       - { key: RUN_WORKER, value: "1" }
       - { key: FORWARDED_ALLOW_IPS, value: "*" }
-      - { key: JWT_SECRET_KEY, generateValue: true }
       - { key: REDIS_URL, fromService: { type: keyvalue, name: supportiq-redis, property: connectionString } }

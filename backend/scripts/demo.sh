@@ -16,6 +16,8 @@ if [ "$1" = "build" ]; then
   exit 0
 fi
 
+# Sessions end with the data they belong to, so a new secret at each start is right here.
+export JWT_SECRET_KEY="${JWT_SECRET_KEY:-$(head -c 48 /dev/urandom | base64 -w0)}"
 start_db
 psql -U app -d supportiq -q -v ON_ERROR_STOP=1 -v made="$(cat /demo/made)" -f scripts/move_dates.sql
 date +%s > /demo/made
