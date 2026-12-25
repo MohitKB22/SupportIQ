@@ -62,14 +62,15 @@ jobs:
       - name: Start everything with Docker Compose
         run: |
           printf 'JWT_SECRET_KEY=%s\nPOSTGRES_PASSWORD=ci-only\nDEMO_LOGIN=true\n' "$(openssl rand -hex 32)" > .env
-          docker compose up --build -d --wait --wait-timeout 180 || true
+          docker compose up --build -d --wait --wait-timeout 180
           docker compose run --rm seed
           curl -fsS --retry 20 --retry-delay 3 --retry-all-errors http://localhost:8080/api/v1/auth/demo
           curl -fsS -X POST -H 'Content-Type: application/json' -d '{"role":"admin"}' http://localhost:8080/api/v1/auth/demo
           docker compose ps
       - if: failure()
-        run: docker compose logs --tail 60
-      - run: docker compose down -v
+        run: docker compose logs --tail 40 worker beat api
+      - if: always()
+        run: docker compose down -v
       - name: The one-container demo starts, resets its dates and fits a small server
         run: |
           docker build -t demo .
@@ -78,6 +79,7 @@ jobs:
           curl -fsS --retry 40 --retry-delay 2 --retry-all-errors http://localhost:8000/ready
           curl -fsS -X POST -H 'Content-Type: application/json' -d '{"role":"admin"}' http://localhost:8000/api/v1/auth/demo
           curl -fsS http://localhost:8000/ | grep -q SupportIQ
-          sleep 10; docker stats --no-stream demo
+          sleep 15; docker stats --no-stream demo
+          docker logs demo 2>&1 | grep -q 'ready\.' || { echo 'The worker did not start'; exit 1; }
       - if: failure()
-        run: docker logs demo --tail 80
+        run: docker logs demo --tail 80 || true
