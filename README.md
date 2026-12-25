@@ -4,8 +4,6 @@ IT support desk for many organizations: tickets, incidents, SLA deadlines, a kno
 
 **Live demo:** https://supportiq-9q0h.onrender.com. Pick a role to enter. The free server sleeps when nobody visits, so the first load can take a minute or two. The sample data resets each time it wakes.
 
-![Dashboard](docs/images/dashboard.png)
-
 **Built with** React 19, TypeScript, Vite, Tailwind CSS, Radix/shadcn-style components, TanStack Query, FastAPI, SQLAlchemy 2, PostgreSQL with pgvector, Redis, Celery and an MCP server.
 
 ## Start with Docker
