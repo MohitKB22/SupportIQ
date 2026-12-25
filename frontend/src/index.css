@@ -1,0 +1,51 @@
+/* Tokens come from design-system/supportiq/tokens.css, made by UI UX Pro Max.
+   The skill gives a light theme only. The dark values follow the same roles and are checked for contrast. */
+@import "tailwindcss";
+@import "@fontsource-variable/plus-jakarta-sans";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --primary: #0f172a; --on-primary: #ffffff; --secondary: #334155; --accent: #0369a1; --on-accent: #ffffff;
+  --background: #f8fafc; --foreground: #020617; --card: #ffffff; --muted: #e8ecf1; --muted-foreground: #475569;
+  --border: #e2e8f0; --input: #94a3b8; --destructive: #dc2626; --on-destructive: #ffffff; --ring: #0369a1;
+  --accent-soft: #e0f2fe; --accent-ink: #075985;
+  --bad-soft: #fee2e2; --bad-ink: #991b1b; --warn-soft: #ffedd5; --warn-ink: #9a3412; --ok-soft: #dcfce7; --ok-ink: #166534;
+  --chart-1: #0369a1; --chart-2: #ea580c;
+  color-scheme: light;
+}
+.dark {
+  --primary: #e2e8f0; --on-primary: #0f172a; --secondary: #cbd5e1; --accent: #7dd3fc; --on-accent: #082f49;
+  --background: #0b1220; --foreground: #f1f5f9; --card: #111a2c; --muted: #1e293b; --muted-foreground: #a9b8cc;
+  --border: #26344a; --input: #64748b; --destructive: #f87171; --on-destructive: #450a0a; --ring: #7dd3fc;
+  --accent-soft: #0c3450; --accent-ink: #bae6fd;
+  --bad-soft: #4a1518; --bad-ink: #fecaca; --warn-soft: #46240c; --warn-ink: #fed7aa; --ok-soft: #10351f; --ok-ink: #bbf7d0;
+  --chart-1: #38a3db; --chart-2: #ea7a3c;
+  color-scheme: dark;
+}
+@theme inline {
+  --font-sans: "Plus Jakarta Sans Variable", system-ui, sans-serif;
+  --color-primary: var(--primary); --color-on-primary: var(--on-primary); --color-secondary: var(--secondary); --color-accent: var(--accent); --color-on-accent: var(--on-accent);
+  --color-background: var(--background); --color-foreground: var(--foreground); --color-card: var(--card); --color-muted: var(--muted); --color-muted-foreground: var(--muted-foreground);
+  --color-border: var(--border); --color-input: var(--input); --color-destructive: var(--destructive); --color-on-destructive: var(--on-destructive); --color-ring: var(--ring);
+  --color-accent-soft: var(--accent-soft); --color-accent-ink: var(--accent-ink); --color-bad-soft: var(--bad-soft); --color-bad-ink: var(--bad-ink);
+  --color-warn-soft: var(--warn-soft); --color-warn-ink: var(--warn-ink); --color-ok-soft: var(--ok-soft); --color-ok-ink: var(--ok-ink);
+  --radius-md: 8px; --radius-lg: 12px;
+}
+@layer base {
+  * { border-color: var(--border); }
+  body { background: var(--background); color: var(--foreground); font-family: var(--font-sans); font-size: 15px; line-height: 1.5; -webkit-font-smoothing: antialiased; }
+  button, [role="menuitem"], [role="tab"], select, summary, label:has(input[type="checkbox"]) { cursor: pointer; }
+  :focus-visible { outline: 3px solid var(--ring); outline-offset: 2px; border-radius: 4px; }
+  h1, h2, h3 { text-wrap: balance; }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; } }
+}
+@layer components {
+  .prose-kb { max-width: 70ch; line-height: 1.7; overflow-wrap: anywhere; }
+  .prose-kb h1, .prose-kb h2, .prose-kb h3 { font-weight: 700; margin: 1.4em 0 0.4em; font-size: 1.15em; }
+  .prose-kb p, .prose-kb ul, .prose-kb ol { margin: 0.6em 0; }
+  .prose-kb ul { list-style: disc; padding-left: 1.4em; } .prose-kb ol { list-style: decimal; padding-left: 1.5em; }
+  .prose-kb li { margin: 0.25em 0; } .prose-kb a { color: var(--accent); text-decoration: underline; }
+  .prose-kb code { background: var(--muted); border-radius: 4px; padding: 0.1em 0.35em; font-size: 0.92em; }
+  .prose-kb pre { background: var(--muted); border-radius: 8px; padding: 12px; overflow-x: auto; }
+}

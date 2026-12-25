@@ -1,0 +1,31 @@
+# Render Blueprint: one web service that also runs the worker, plus Postgres and Key Value.
+# For real load, set RUN_WORKER=0 and add a separate background worker service.
+databases:
+  - name: supportiq-db
+    databaseName: supportiq
+    postgresMajorVersion: "16"
+    plan: free
+services:
+  - type: keyvalue
+    name: supportiq-redis
+    plan: free
+    ipAllowList: []
+    maxmemoryPolicy: noeviction
+  - type: web
+    name: supportiq-api
+    runtime: docker
+    plan: free
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    healthCheckPath: /ready
+    envVars:
+      - { key: APP_ENV, value: demo }          # use "production" for real customers, and remove DEMO_LOGIN
+      - { key: DEMO_LOGIN, value: "true" }
+      - { key: RUN_MIGRATIONS, value: "1" }
+      - { key: RUN_WORKER, value: "1" }
+      - { key: FORWARDED_ALLOW_IPS, value: "*" }
+      - { key: JWT_SECRET_KEY, generateValue: true }
+      - { key: DATABASE_URL, fromDatabase: { name: supportiq-db, property: connectionString } }
+      - { key: REDIS_URL, fromService: { type: keyvalue, name: supportiq-redis, property: connectionString } }
+      - { key: FRONTEND_URL, sync: false }     # your Vercel address, with https:// and no slash at the end
+      - { key: ANTHROPIC_API_KEY, sync: false }
